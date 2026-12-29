@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruleta del sorteo</title>
+<meta name="description" content="Ruleta gratis para sorteos: elige el primer y el último número, gira y saca o deja el que salga.">
+<meta property="og:title" content="Ruleta del sorteo">
+<meta property="og:description" content="Elige el primer y el último número, gira y saca o deja el que salga.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2338243f'/%3E%3Cpath d='M9 5h18v7H9z' fill='%2386bddb'/%3E%3Cpath d='M9 12h18v8H9z' fill='%23d9604f'/%3E%3Cpath d='M9 20h18v7H9z' fill='%23f0b94a'/%3E%3Cpath d='M3 11l9 5-9 5z' fill='%23fff3cf'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f8d978,#2b1d38);--ink:light-dark(#38243f,#fbeecb);--card:light-dark(#fffaf0,#3d2b4c);--soft:light-dark(#6a5262,#cdb9cf);--line:light-dark(#38243f2e,#fbeecb33);--red:#cf4b3f;--house:light-dark(#38243f,#180f21);--sel:light-dark(#38243f,#f8d978);--selink:light-dark(#fffaf0,#2b1d38);--err:light-dark(#9c2318,#ffb3a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num,#spin{font-family:"Lilita One",Nunito,system-ui,sans-serif;font-weight:400;margin:0}
+h1{font-size:clamp(28px,8vw,46px);line-height:1.05}h2{font-size:24px}p{margin:0}
+main{max-width:1060px;margin:auto;padding:14px 16px 40px;display:grid;gap:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:6px 14px;font-weight:800;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#snd{width:48px;height:44px;padding:0;flex:none;display:grid;place-items:center}
+#snd svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
+.range{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.range label{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:4px 4px 4px 10px;font-size:14px;line-height:1.15}
+.range input{width:80px;flex:none;height:44px;border:0;background:none;text-align:right;font:400 23px "Lilita One",sans-serif;padding:0 3px;border-radius:8px}
+#err{color:var(--err);font-weight:800}
+.house{position:relative;background:var(--house);border-radius:30px;padding:20px 34px;box-shadow:0 7px 0 #0003}
+.house::before{content:"";position:absolute;inset:5px;border:7px dotted #ffe9a8;border-radius:26px;opacity:.9;pointer-events:none}
+.win .house::before{animation:bl .3s steps(2) 6}@keyframes bl{50%{opacity:.35}}
+#wheel{position:relative;height:clamp(270px,47svh,470px);overflow:hidden;border-radius:10px;background:#241530;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.slot{position:absolute;inset:0 0 auto;top:50%;display:grid;place-items:center;will-change:transform;border-block:2px solid #38243f;backface-visibility:hidden}
+.slot::before,.slot::after{content:"";position:absolute;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:#fff3cf;box-shadow:inset -2px -2px 0 #0003}
+.slot::before{left:12px}.slot::after{right:12px}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#1d1027e0,#1d102770 16%,#0000 36%,#fff2 47%,#0000 60%,#1d102770 84%,#1d1027e0)}
+.arrow{position:absolute;top:50%;width:46px;height:50px;margin-top:-25px;filter:none;z-index:2;pointer-events:none}
+.arrow.l{left:9px}.arrow.r{right:9px;transform:scaleX(-1)}
+.go{display:grid;gap:8px;text-align:center}
+#spin{min-height:62px;font-size:30px;background:var(--red);color:#fff;border:0;border-radius:18px;box-shadow:0 6px 0 #8f2c23}
+#spin:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #8f2c23}
+fieldset{border:0;margin:0;padding:0}legend{padding:0 0 6px;font-weight:800}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:4px}
+.seg input{position:absolute;opacity:0}
+.seg span{display:grid;place-items:center;min-height:44px;border-radius:9px;font-weight:800;cursor:pointer;text-align:center;line-height:1.15}
+.seg :checked+span{background:var(--sel);color:var(--selink)}
+.seg :focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
+.hist{display:grid;gap:10px}
+#list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+#list button{display:grid;justify-items:center;min-width:64px;padding:6px 12px;line-height:1.1}
+#list .num{font-size:26px}#list small{font-size:13px;color:var(--soft)}
+#list .in{border-style:dashed;background:none}
+.row{display:flex;flex-wrap:wrap;gap:8px}.soft{color:var(--soft);font-size:15px}
+dialog{border:0;border-radius:28px;background:var(--card);color:var(--ink);width:min(92vw,400px);padding:26px 22px 22px;text-align:center}
+dialog::backdrop{background:#1d1027a6}
+dialog h2{font-size:28px}
+#big{font-size:clamp(84px,30vw,128px);line-height:1;color:#fff;border-radius:22px;padding:22px 8px;margin:14px 0}
+#big.long{font-size:clamp(62px,21vw,92px)}
+dialog button{width:100%;margin-top:10px}
+#again{background:var(--red);color:#fff;border:0;min-height:54px;font-size:18px}
+.bit{position:fixed;top:-20px;width:10px;height:16px;border-radius:2px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+@media(min-width:800px){main{grid-template-columns:1.15fr 1fr;column-gap:36px;padding-top:28px;grid-template-rows:auto auto auto auto auto 1fr}header{grid-column:1/-1}.house{grid-column:1;grid-row:2/8;align-self:start}#wheel{height:clamp(340px,68vh,600px)}main>:not(.house):not(header){grid-column:2}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.bit{display:none}}
+</style></head><body><main>
+<header><h1>Ruleta del sorteo</h1>
+<button id="snd" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></header>
+<div class="range"><label for="lo">Primer número<input id="lo" inputmode="numeric" maxlength="5" autocomplete="off"></label><label for="hi">Último número<input id="hi" inputmode="numeric" maxlength="5" autocomplete="off"></label></div>
+<p id="err" role="alert" hidden></p>
+<div class="house"><svg class="arrow l" viewBox="0 0 46 50"><path d="M4 5 42 25 4 45z" fill="#cf4b3f" stroke="#fff3cf" stroke-width="4" stroke-linejoin="round"/></svg><svg class="arrow r" viewBox="0 0 46 50"><path d="M4 5 42 25 4 45z" fill="#cf4b3f" stroke="#fff3cf" stroke-width="4" stroke-linejoin="round"/></svg><div id="wheel" aria-hidden="true"></div></div>
+<div class="go"><button id="spin">Girar</button><p id="left" role="status"></p></div>
+<fieldset><legend>Cuando sale un número</legend><div class="seg"><label><input type="radio" name="mode" id="m-out" value="out"><span>Se saca</span></label><label><input type="radio" name="mode" id="m-in" value="in"><span>Se queda</span></label></div></fieldset>
+<section class="hist"><h2>Ya salieron</h2><p class="soft" id="hint"></p><ul id="list"></ul>
+<div class="row" id="acts"><button id="undo">Deshacer último</button><button id="copy">Copiar lista</button><button id="reset">Empezar de nuevo</button></div></section>
+</main>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">¡Salió el número!</h2><div id="big" class="num"></div><p id="state"></p><button id="flip"></button><button id="again">Listo</button></dialog>
+<script>{
+const $=i=>document.getElementById(i),KEY='ruleta-sorteo',COL=[['#d9604f','#fff'],['#fff3cf','#38243f'],['#3b8a88','#fff'],['#f0b94a','#38243f'],['#86bddb','#38243f']];
+const STEP=Math.PI/8,mod=(a,n)=>((a%n)+n)%n,calm=matchMedia('(prefers-reduced-motion:reduce)');
+let S={lo:1,hi:100,mode:'out',snd:true,draws:[],out:[]},p=0,busy=false,ok=true,tape=new Map(),pool=[],R=0,H=0,ac,sure=0,raf=0;
+const rnd=n=>{const m=Math.floor(2**32/n)*n,b=new Uint32Array(1);do crypto.getRandomValues(b);while(b[0]>=m);return b[0]%n};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const fill=()=>{const o=new Set(S.out);pool=[];for(let i=S.lo;i<=S.hi;i++)if(!o.has(i))pool.push(i)};
+const at=k=>{if(!tape.has(k)){let v='';if(pool.length)for(let t=0;t<25;t++){v=pool[rnd(pool.length)];let hit=false;for(let j=1;j<8;j++)if(tape.get(k-j)===v||tape.get(k+j)===v)hit=true;if(!hit)break}tape.set(k,v)}return tape.get(k)};
+const W=$('wheel'),slots=[...Array(11)].map(()=>{const d=document.createElement('div');d.className='slot num';W.append(d);return d});
+W.insertAdjacentHTML('beforeend','<div class="shade"></div>');
+const draw=()=>{const c=Math.round(p);slots.forEach((d,i)=>{const k=c+i-5,a=(p-k)*STEP,t=Math.max(-Math.PI/2,a-STEP/2),b=Math.min(Math.PI/2,a+STEP/2);
+ if(t>=b){d.style.visibility='hidden';return}
+ const y=R*(Math.sin(t)+Math.sin(b))/2,s=R*(Math.sin(b)-Math.sin(t))/H,q=COL[mod(k,5)],v=String(at(k));
+ d.style.visibility='';d.style.transform=`translateY(${y-H/2}px) scaleY(${s})`;d.style.background=q[0];d.style.color=q[1];if(d.textContent!==v)d.textContent=v})};
+const size=()=>{R=W.clientHeight/2;H=2*R*Math.sin(STEP/2);const f=Math.min(H*.86,W.clientWidth/4.4);slots.forEach(d=>{d.style.height=H+'px';d.style.fontSize=f+'px'});draw()};
+const beep=(f,len,vol,type='triangle',wait=0)=>{if(!S.snd||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+wait;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)};
+const wake=()=>{try{ac??=new AudioContext();ac.resume()?.catch?.(()=>{})}catch{}};
+const ui=()=>{const n=pool.length,all=S.hi-S.lo+1;
+ $('snd').setAttribute('aria-pressed',S.snd);$(S.mode==='out'?'m-out':'m-in').checked=true;
+ $('spin').disabled=busy||!ok||!n;$('spin').textContent=busy?'Girando…':'Girar';
+ for(const i of['lo','hi','m-out','m-in','undo','reset'])$(i).disabled=busy;
+ $('left').textContent=!ok?'Corrige los números para poder girar':n?(n===1?'Queda 1 número':`Quedan ${n} números`)+` de ${all} en la ruleta`:'Ya salieron todos los números';
+ const o=new Set(S.out),L=S.draws.length;
+ $('list').innerHTML=S.draws.map((v,i)=>`<li><button data-n="${v}" class="${o.has(v)?'':'in'}" ${busy?'disabled':''} aria-label="${i+1}.º, número ${v}, ${o.has(v)?'fuera de la ruleta':'sigue en la ruleta'}"><span class="num">${v}</span><small>${i+1}.º${o.has(v)?'':' · sigue'}</small></button></li>`).reverse().join('');
+ $('hint').textContent=L?'Toca un número para regresarlo a la ruleta o sacarlo.':'Aquí aparecerán en orden los números que vayan saliendo.';$('acts').hidden=!L};
+const toggle=v=>{S.out=S.out.includes(v)?S.out.filter(x=>x!==v):[...S.out,v];const keep=tape.get(Math.round(p));fill();tape.clear();if(keep!==undefined&&(pool.includes(keep)||$('dlg').open))tape.set(Math.round(p),keep);save();draw();ui()};
+const anim=(to,ms,ease,done)=>{const from=p,t0=performance.now();let last=Math.round(p),lt=0;cancelAnimationFrame(raf);
+ const f=now=>{const t=Math.max(0,Math.min(1,(now-t0)/ms));p=from+(to-from)*ease(t);const c=Math.round(p);if(c!==last){last=c;if(now-lt>45){lt=now;beep(900,.04,.12,'square')}}draw();if(t<1)raf=requestAnimationFrame(f);else done?.()};raf=requestAnimationFrame(f)};
+const show=v=>{const q=COL[mod(Math.round(p),5)];$('big').textContent=v;$('big').className='num'+(String(v).length>3?' long':'');$('big').style.background=q[0];$('big').style.color=q[1];const o=S.out.includes(v);$('state').textContent=o?'Ya quedó fuera de la ruleta.':'Sigue en la ruleta y puede volver a salir.';$('flip').textContent=o?'Dejarlo en la ruleta':'Sacarlo de la ruleta';$('flip').dataset.n=v};
+const party=()=>{for(let i=0;i<46;i++){const b=document.createElement('i');b.className='bit';b.style.cssText=`left:${Math.random()*100}vw;background:${COL[i%5][0]};--x:${Math.random()*120-60}px;--r:${Math.random()*900}deg;animation-duration:${1.8+Math.random()*1.8}s;animation-delay:${Math.random()*.4}s`;$('dlg').append(b);setTimeout(()=>b.remove(),4300)}};
+const spin=()=>{if(busy||!ok||!pool.length)return;busy=true;wake();ui();
+ // El ganador se elige al azar entre los que quedan, todos con la misma probabilidad; la rueda se detiene en él.
+ const win=pool[rnd(pool.length)],c=Math.round(p),T=c+52+rnd(14);for(const k of[...tape.keys()])if(Math.abs(k-c)>5)tape.delete(k);tape.set(T,win);
+ const end=()=>{p=T;draw();busy=false;S.draws.push(win);if(S.mode==='out'&&!S.out.includes(win))S.out.push(win);fill();save();ui();show(win);
+  [523,659,784,1047].forEach((f,i)=>beep(f,.35,.16,'triangle',i*.11));document.body.classList.add('win');setTimeout(()=>document.body.classList.remove('win'),2000);
+  setTimeout(()=>{$('dlg').showModal();$('again').focus({preventScroll:true});if(!calm.matches)party()},calm.matches?0:550)};
+ if(calm.matches)return setTimeout(end,300);
+ anim(T+(rnd(70)-35)/100,6200,t=>1-(1-t)**3.6,()=>anim(T,320,t=>t*(2-t),end))};
+const range=()=>{const a=$('lo').value.trim(),b=$('hi').value.trim(),n=/^\d{1,5}$/;let m='';if(!n.test(a)||!n.test(b))m='Escribe los dos números, sin letras ni signos.';else if(+a>+b)m='El primer número debe ser menor que el último.';
+ ok=!m;$('err').hidden=ok;$('err').textContent=m;if(ok&&(+a!==S.lo||+b!==S.hi)){S.lo=+a;S.hi=+b;fill();tape.clear();draw();save()}ui()};
+for(const i of['lo','hi']){$(i).oninput=range;$(i).onfocus=e=>e.target.select();$(i).onkeydown=e=>{if(e.key==='Enter')e.target.blur()}}
+for(const i of['m-out','m-in'])$(i).onchange=e=>{S.mode=e.target.value;save()};
+$('spin').onclick=spin;$('snd').onclick=()=>{S.snd=!S.snd;wake();save();ui();beep(700,.08,.12)};
+$('list').onclick=e=>{const b=e.target.closest('button');if(b&&!busy)toggle(+b.dataset.n)};
+$('flip').onclick=e=>{const v=+e.target.dataset.n;toggle(v);show(v)};$('again').onclick=()=>$('dlg').close();
+// Al cerrar el aviso, la rueda se renueva para que el que acaba de salir no siga al centro.
+$('dlg').onclose=()=>{const v=+$('flip').dataset.n,r=pool.filter(x=>x!==v);if(!r.length)return;tape.clear();tape.set(Math.round(p),r[rnd(r.length)]);draw()};
+$('undo').onclick=()=>{const v=S.draws.pop();if(!S.draws.includes(v))S.out=S.out.filter(x=>x!==v);fill();tape.clear();draw();save();ui()};
+$('copy').onclick=async()=>{let m='Lista copiada';try{await navigator.clipboard.writeText(S.draws.map((v,i)=>`${i+1}. ${v}`).join('\n'))}catch{m='No se pudo copiar'}$('copy').textContent=m;setTimeout(()=>$('copy').textContent='Copiar lista',1800)};
+$('reset').onclick=()=>{const b=$('reset'),back=()=>{clearTimeout(sure);sure=0;b.textContent='Empezar de nuevo'};if(!sure){b.textContent='Toca otra vez para borrar todo';sure=setTimeout(back,3500);return}back();S.draws=[];S.out=[];fill();tape.clear();draw();save();ui()};
+let g=null;
+W.onpointerdown=e=>{if(busy||!ok||!pool.length)return;cancelAnimationFrame(raf);wake();W.setPointerCapture(e.pointerId);g={y:e.clientY,t:e.timeStamp,v:0,go:0}};
+W.onpointermove=e=>{if(!g)return;const dy=e.clientY-g.y,dt=Math.max(1,e.timeStamp-g.t);g.v=.6*dy/dt+.4*g.v;g.go+=dy;g.y=e.clientY;g.t=e.timeStamp;p+=dy/H;draw()};
+W.onpointerup=W.onpointercancel=e=>{if(!g)return;const q=g;g=null;if(e.type==='pointerup'&&q.go>25&&q.v>.25&&e.timeStamp-q.t<120)spin();else anim(Math.round(p),200,t=>t*(2-t))};
+const start=d=>{try{const v=d?.draws?d:JSON.parse(localStorage.getItem(KEY));if(v?.draws)S={...S,...v}}catch{}
+ $('lo').value=S.lo;$('hi').value=S.hi;fill();size();ui();const ro=new ResizeObserver(size);ro.observe(W)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>
